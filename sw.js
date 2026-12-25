@@ -2,12 +2,12 @@
 // 必要なファイルを全部そろえて端末にとっておき、電波がないときはそれで動かす。
 // このファイルは tools/build.mjs が作る。直すときは src/sw.js を直す。
 const PRE = 'garage-shijo-';
-const CACHE = PRE + 'd59e46355ac2';
+const CACHE = PRE + '6e131576ca01';
 // [ファイル, 中身の確認用の値]
 const FILES = [
  [
   "./index.html",
-  "19b79209d06f9d6836069c310fb01129bbb759728c99e8fb8aea9c10e71bf382"
+  "c4227710156ccede11f75033d8673bcfc462e6ca1f9f84f77a4abbbf2657f9fb"
  ],
  [
   "./manifest.webmanifest",
@@ -22,20 +22,20 @@ const FILES = [
   "61ba0df005b05991361d040d8ff670e1aadfd0ce7aeebd1fdb0725957a8957de"
  ],
  [
-  "./fonts/DelaGothicOne-400-188a112f.woff2",
-  "188a112f0bbecb4879f600e16bcce419f0f6fd0fc7fe37c52674b87d30b8d9dc"
+  "./fonts/DelaGothicOne-400-5adefd0d.woff2",
+  "5adefd0df6882fa437e62f061788a148aa4902b2ac188bed4a1b04f1314b08ce"
  ],
  [
-  "./fonts/ZenKakuGothicNew-500-43957737.woff2",
-  "4395773784d35d993bf068d6da225bbe3e78049f347c4cf826716c0b6e11e978"
+  "./fonts/ZenKakuGothicNew-500-9b59f7ee.woff2",
+  "9b59f7eedfc7ec192b3e4c408202d14b6629bf83f83d48d7bdc58dd0af418864"
  ],
  [
-  "./fonts/ZenKakuGothicNew-700-0a854ab2.woff2",
-  "0a854ab227ac55dfc6442189d5ce8d62ba909cab174738cb5186421536101ecb"
+  "./fonts/ZenKakuGothicNew-700-b43e7a3a.woff2",
+  "b43e7a3a104667916ea44e4328f23d57697b7d8e5ca04b9fb6bf17c45d702834"
  ],
  [
-  "./fonts/ZenKakuGothicNew-900-8b01180e.woff2",
-  "8b01180e7363ea86a25952ab93fd01325240e0b9a392b0a64e7a2f8506dbafe5"
+  "./fonts/ZenKakuGothicNew-900-18c08cdb.woff2",
+  "18c08cdba09621e04688478e68e4ea11c64a7aaa0e6862e4547a512290837888"
  ],
  [
   "./icons/icon-192.png",
@@ -75,7 +75,7 @@ self.addEventListener('activate', e => e.waitUntil(
 // 画面から「そろっている？」と聞かれたら、足りない分をうめてから答える
 self.addEventListener('message', e => {
   if (e.data !== 'check' || !e.ports[0]) return;
-  e.waitUntil(fill().then(() => e.ports[0].postMessage({ ok: true, v: 'd59e46355ac2' }), x => e.ports[0].postMessage({ ok: false, why: String(x && x.message || x) })));
+  e.waitUntil(fill().then(() => e.ports[0].postMessage({ ok: true, v: '6e131576ca01' }), x => e.ports[0].postMessage({ ok: false, why: String(x && x.message || x) })));
 });
 
 self.addEventListener('fetch', e => {
