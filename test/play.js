@@ -1,0 +1,6 @@
+// 画面の検査の土台。open({w,h,touch,set}) で開く（playwright が必要。先に tools/build.mjs を動かす）
+const {chromium}=require('playwright');
+exports.open=async(o={})=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});const c=await b.newContext({viewport:{width:o.w||1280,height:o.h||760},hasTouch:!!o.touch,isMobile:!!o.touch});const p=await c.newPage();p.errs=[];
+p.on('console',m=>{const t=m.text();if(m.type()=='error'||/THREE/.test(t)){p.errs.push(t);console.log('LOG',t.slice(0,600))}});p.on('pageerror',e=>{p.errs.push(e.message);console.log('ERR',e.message,(e.stack||'').slice(0,300))});
+const nm=''+require('path').join(__dirname,'..')+'/vendor/three-0.180.0/';await p.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({path:nm+r.request().url().split('/').pop(),contentType:'text/javascript'}));await p.route('http://t/',r=>r.fulfill({path:require('path').join(__dirname,'../dist/artifact.html'),contentType:'text/html'}));if(o.set)await p.addInitScript(s=>{if(!localStorage.getItem('garage-shijo-set'))localStorage.setItem('garage-shijo-set',JSON.stringify(s))},o.set);
+await p.goto('http://t/');await p.waitForFunction('window.__ok',null,{timeout:60000});return{b,p}};
