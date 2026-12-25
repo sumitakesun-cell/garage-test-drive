@@ -42,19 +42,18 @@ class Garage{
   post('#f0b92b','#1a2123','安全運転','ゆっくり走ろう',RX-.06,-9,-PI/2,carS);post('#0f5b57','#fbfaf5','点検の日','タイヤとオイルを見よう',RX-.06,0,-PI/2,(k,w)=>{k.beginPath();k.arc(w/2,190,110,0,TAU);k.arc(w/2,190,52,0,TAU,true);k.fill()});post('#dc3b17','#fbfaf5','試乗会','どれでも乗れます',RX-.06,9,-PI/2,carS);
   // 床：つやのあるコンクリート。車がうっすら映る
   const fl=canvasTex(1024,1024,(k,w,h)=>{k.fillStyle='#8d8f8a';k.fillRect(0,0,w,h);for(let i=0;i<2600;i++){const v=hsh(i,9)>.5?255:0;k.fillStyle=`rgba(${v},${v},${v},${hsh(i,8)*.03})`;const r=6+70*hsh(i,7);k.beginPath();k.arc(hsh(i,1)*w,hsh(i,2)*h,r,0,TAU);k.fill()}k.strokeStyle='#0003';k.lineWidth=2;for(let i=0;i<=4;i++){k.beginPath();k.moveTo(i*w/4,0);k.lineTo(i*w/4,h);k.moveTo(0,i*h/4);k.lineTo(w,i*h/4);k.stroke()}},{rep:[2.5,2.2]});
-  this.rt=new T.WebGLRenderTarget(512,512,{type:T.HalfFloatType,samples:0});this.mx=new T.Matrix4();this.vc=new T.PerspectiveCamera();
+  this.rt=new T.WebGLRenderTarget(768,768,{type:T.HalfFloatType,samples:0});this.mx=new T.Matrix4();this.vc=new T.PerspectiveCamera();
   const fm=M(0xffffff,.38,.0,{map:fl});fm.onBeforeCompile=s=>{s.uniforms.tR={value:this.rt.texture};s.uniforms.mR={value:this.mx};s.vertexShader='uniform mat4 mR;varying vec4 vR;varying vec3 vFw;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 wp=modelMatrix*vec4(transformed,1.);vFw=wp.xyz;vR=mR*wp;');
-   s.fragmentShader='uniform sampler2D tR;varying vec4 vR;varying vec3 vFw;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`vec2 q=vR.xy/vR.w*.5+.5;vec3 rc=vec3(0.);float k=.0035;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec3 t=texture2D(tR,q+vec2(float(i),float(j)*1.6)*k).rgb;if(t.r>=0.&&t.r<60.&&t.g<60.&&t.b<60.)rc+=min(t,vec3(5.));}rc/=9.;
+   s.fragmentShader='uniform sampler2D tR;varying vec4 vR;varying vec3 vFw;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`vec2 q=vR.xy/vR.w*.5+.5;vec3 rc=vec3(0.);float k=.0019;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec3 t=texture2D(tR,q+vec2(float(i),float(j)*1.6)*k).rgb;if(t.r>=0.&&t.r<60.&&t.g<60.&&t.b<60.)rc+=min(t,vec3(5.));}rc/=9.;
     float fr=pow(1.-clamp(normalize(cameraPosition-vFw).y,0.,1.),2.2);outgoingLight=mix(outgoingLight,rc,.1+.5*fr);\n#include <opaque_fragment>`)};
   this.floor=add(new T.PlaneGeometry(RX*2,RZ*2),fm);this.floor.rotation.x=-PI/2;
   // 主役の車の台のしるし
   const ring=add(new T.RingGeometry(6.3,6.45,90),new T.MeshStandardMaterial({color:0xf0b92b,roughness:.6}),0,.006);ring.rotation.x=-PI/2;this.ring=ring;
   // 接地のかげ
-  this.blob=canvasTex(128,128,(k,w)=>{const g=k.createRadialGradient(64,64,10,64,64,62);g.addColorStop(0,'rgba(0,0,0,.85)');g.addColorStop(.6,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');k.fillStyle=g;k.fillRect(0,0,w,w)});
   S.add(this.hemi=new T.HemisphereLight(0xffffff,0x77756c,.7));const l=this.key=new T.DirectionalLight(0xfff4e2,1.7);l.position.set(5,14,6);l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.radius=6;l.shadow.bias=-.0006;l.shadow.normalBias=.03;const sc=l.shadow.camera;sc.left=sc.bottom=-7;sc.right=sc.top=7;sc.near=4;sc.far=28;S.add(l);
   this.slots=[-150,-112,-72,-22,24,68,110,152].map(a=>{const r=a/180*PI;return{x:sin(r)*18.2,z:-cos(r)*15.4,a:r,car:null}});this.cur=null;
  }
- shadowOf(c){const m=new T.Mesh(new T.PlaneGeometry(c.def.L*1.12,c.def.W*1.35),new T.MeshBasicMaterial({map:this.blob,transparent:true,depthWrite:false,toneMapped:false}));m.rotation.x=-PI/2;m.position.y=.012;m.renderOrder=1;c.root.add(m);c.blobM=m}
+ shadowOf(c){underShadow(c,.9)}
  put(c){if(this.cur)this.cur.dispose();this.cur=c;c.root.position.set(0,0,0);c.root.rotation.set(0,0,0);this.scene.add(c.root);this.shadowOf(c);const L=max(6.3,c.def.L/2+1);this.ring.scale.setScalar(L/6.3);const s=max(7,c.def.L*.75+(c.tall?3:0)),sc=this.key.shadow.camera;sc.left=sc.bottom=-s;sc.right=sc.top=s;sc.updateProjectionMatrix()}
  // まわりにならぶ車
  park(k,def,color){const s=this.slots[k];if(s.car){if(s.car.def.id==def.id)return;s.car.dispose()}const c=s.car=new Car(def,color);c.root.position.set(s.x,0,s.z);c.root.rotation.y=PI/2+s.a+PI+(k%2?.25:-.2);c.root.traverse(o=>{o.castShadow=false});this.scene.add(c.root);this.shadowOf(c)}

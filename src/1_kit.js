@@ -59,7 +59,7 @@ const arched=(m,A)=>{m.onBeforeCompile=s=>{s.uniforms.uA={value:A};s.vertexShade
 // 窓の穴。車1台に1枚の絵を作り、赤=横の窓、緑=前後のななめの窓（上半分）と床の穴（下半分）、青=まっすぐな前後の窓 として、その点だけ描かない
 class Cut{
  constructor(){this.S=[];this.T=[];this.E=[];this.D=[];this.mid=0}
- tex(def){if(this.t)return this.t;const X=this.X=def.L/2+.4,Y=this.Y=def.H+.4,Z=this.Z=def.W/2+.1,w=1024,h=256,c=document.createElement('canvas');c.width=w;c.height=h;const k=c.getContext('2d');k.fillStyle='#000';k.fillRect(0,0,w,h);k.globalCompositeOperation='lighter';
+ tex(def){if(this.t)return this.t;const X=this.X=def.L/2+.4,Y=this.Y=def.H+.4,Z=this.Z=def.W/2+.1,w=1024,h=512,c=document.createElement('canvas');c.width=w;c.height=h;const k=c.getContext('2d');k.fillStyle='#000';k.fillRect(0,0,w,h);k.globalCompositeOperation='lighter';
   const pol=(col,P)=>{k.fillStyle=col;k.beginPath();for(const[a,b]of P)k.lineTo(a*w,b*h);k.fill()},x=v=>(v+X)/X/2,z=v=>(v+Z)/Z/2;
   for(const P of this.S)pol('#f00',P.map(p=>[x(p[0]),p[1]/Y]));for(const P of this.T)pol('#0f0',P.map(p=>[x(p[0]),z(p[1])/2]));for(const P of this.D)pol('#0f0',P.map(p=>[x(p[0]),.5+z(p[1])/2]));for(const[f,P]of this.E)pol('#00f',P.map(p=>[(f>0?0:.5)+z(p[0])/2,p[1]/Y]));
   const t=this.t=new T.CanvasTexture(c);t.flipY=false;t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;return t}
@@ -67,6 +67,8 @@ class Cut{
  put(m,def,mode){const t=this.tex(def),old=m.onBeforeCompile,key=m.customProgramCacheKey();m.side=T.DoubleSide;m.onBeforeCompile=s=>{old(s);s.uniforms.uM={value:t};s.uniforms.uS={value:new T.Vector4(this.X,this.Y,this.Z,this.mid)};
    s.fragmentShader='uniform sampler2D uM;uniform vec4 uS;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n{float ux=(vOb.x+uS.x)/uS.x*.5,uz=(vOb.z+uS.z)/uS.z*.5,uy=vOb.y/uS.y;'+(mode=='^'?'if(texture2D(uM,vec2(ux,.5+uz*.5)).g>.5)discard;}':'if(max(max(texture2D(uM,vec2(ux,uy)).r,texture2D(uM,vec2(ux,min(uz*.5,.498))).g),texture2D(uM,vec2((vOb.x>uS.w?0.:.5)+uz*.5,uy)).b)>.5)discard;}')).replace('#include <opaque_fragment>','if(!gl_FrontFacing)outgoingLight=vec3(dot(outgoingLight,vec3(.3)))*.3;\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>key+mode;return m}
 }
+// 車の下の影。角のまるい四角
+let blobT;const underShadow=(c,o=1,y=.012)=>{blobT??=canvasTex(128,128,k=>{k.shadowColor='#000';k.shadowBlur=22;k.shadowOffsetX=300;k.fillStyle='#000';k.beginPath();k.roundRect(-300+17,17,94,94,16);k.fill()});const m=new T.Mesh(new T.PlaneGeometry(c.def.L*1.2,c.def.W*1.42),new T.MeshBasicMaterial({map:blobT,transparent:true,opacity:o,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.rotation.x=-PI/2;m.position.y=y;m.renderOrder=1;c.root.add(m);c.blobM=m};
 // すける窓。色は暗くし、うつりこみはそのままの強さで重ねる
 const pane=a=>{const m=new T.MeshStandardMaterial({color:0x000000,roughness:.04,metalness:0,transparent:true,opacity:a,depthWrite:false,premultipliedAlpha:true,envMapIntensity:1.7});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <premultiplied_alpha_fragment>','').replace('#include <fog_fragment>',T.ShaderChunk.fog_fragment.replace('fogColor,','fogColor*diffuseColor.a,'))};m.customProgramCacheKey=()=>'pane';return m};
 
@@ -106,7 +108,7 @@ class Car extends Bag{
  // 運転する人。走るときだけ見せる
  driver(){const e=this.eye,b=this.part(e[0]-.04,e[1],e[2]);this.man=b.g;this.man.visible=false;if(this.def.id=='formula')return;b.add('skin',new T.SphereGeometry(.1,16,12).scale(.95,1.15,.85),0,-.02,0);b.add('hair',new T.SphereGeometry(.112,16,10,0,TAU,0,PI*.52).scale(1,1.1,.92),-.012,.0,0,0,0,.25);b.cyl('skin',.045,.05,.12,-.01,-.15,0,'y',10);b.box('cloth',.21,.42,.4,-.05,-.4,0,.09);const[hx,hy,fy]=this.hand??[.42,-.28];for(const s of[1,-1]){const q=[hx*.42,min(-.44,hy-.06),s*.22];b.rod('cloth',[-.03,-.27,s*.19],q,.05,8);b.rod('skin',q,[hx,hy,s*.13],.034,8);if(fy){b.rod('cloth',[0,-.6,s*.1],[.4,-.6,s*.13],.075,8);b.rod('cloth',[.4,-.6,s*.13],[.47,fy+.08,s*.13],.055,8);b.box('dark',.26,.09,.1,.53,fy+.03,s*.13,.03)}}if(this.house){this.house.add(this.man);this.man.position.sub(this.house.position)}}
  // 運転席から見るときは、運転する人と窓のガラスをかくす
- inside(v){this.man.visible=!v;if(this.halo)this.halo.visible=!v;for(const k in this.M)if(k.startsWith('win'))this.M[k].visible=!v}
+ inside(v){this.man.visible=!v;if(this.halo)this.halo.visible=!v;for(const k in this.M)if(k.startsWith('win')||k=='clear')this.M[k].visible=!v}
  mat(k){if(this.M[k])return this.M[k];const q=k[k.length-1];if(q=='~'||q=='^'){const z=k.slice(0,-1),had=this.M[z];delete this.M[z];const m=this.cut.put(this.mat(z),this.def,q);delete this.M[z];if(had)this.M[z]=had;return this.M[k]=m}
   let m;const A=x=>arched(x,this.arch);
   if(k=='paint'){m=A(gloss(this.color,this.def.met??.35));if(this.def.bands)banded(m,this.def.bands)}
@@ -156,7 +158,7 @@ class Car extends Bag{
  bench(x,y,w,h=.58,mat='seat'){this.box(mat,.48,.15,w,x+.12,y,0,.06,0,0,.08);this.box(mat,.15,h,w,x-.15,y+h/2,0,.06,0,0,.22);for(const z of w>1.15?[-w*.33,0,w*.33]:[-w*.27,w*.27])this.box(mat,.08,.13,.23,x-.24,y+h+.08,z,.04,0,0,.15);return this}
  steer(x,y,z,r=.18,tilt=.42){this.add('dark',new T.TorusGeometry(r,.015,8,28),x,y,z,0,PI/2,0);this.box('dark',.03,.03,r*1.9,x+.01,y,z,.01);this.box('dark',.035,.11,.12,x+.01,y-.02,z,.015);this.rod('dark',[x+.01,y,z],[x+.3,y-.12,z],.025);return this}
  // 横のすじ（ドアの合わせ目など）
- line(pts,w=.0085,mat='trim',eps=.003){for(let i=0;i<pts.length-1;i++){const[a,b]=[pts[i],pts[i+1]],dx=b[0]-a[0],dy=b[1]-a[1],l=hypot(dx,dy),nx=-dy/l*w/2,ny=dx/l*w/2,n=max(2,round(l/.07));
+ line(pts,w=.0085,mat='trim',eps=.003){for(let i=0;i<pts.length-1;i++){const[a,b]=[pts[i],pts[i+1]],dx=b[0]-a[0],dy=b[1]-a[1],l=hypot(dx,dy),nx=-dy/l*w/2,ny=dx/l*w/2,n=max(2,round(l/.025));
    for(const s of[1,-1])this.skin(mat,n,1,(u,v)=>{const k=v*2-1;return[a[0]+dx*u+nx*k,a[1]+dy*u+ny*k,s*2.2]},[0,0,-s],2.2,eps)}return this}
  ring(x,y,r0,r1,mat='trim',eps=.006,a0=-.1,a1=PI+.1){for(const s of[1,-1])this.skin(mat,26,2,(u,v)=>{const a=mix(a0,a1,u),r=mix(r0,r1,v);return[x+cos(a)*r,y+sin(a)*r,s*2.2]},[0,0,-s],2.2,eps);return this}
  shell(mat,o){const s=new Shell(o);this.sh.push(s);this.add(mat,s.geo());return s}
@@ -170,9 +172,9 @@ class Car extends Bag{
  // タイヤ。x=前後の位置 r=半径 w=はば t=左右の中心 st=ホイールの形
  wheel(x,r,w,t,st='five',front=x>0,dual=false,ar=0){if(ar){const i=this.arch.findIndex(a=>a.y<-9);this.arch[i].set(x,r+.01,ar,t-w-.03);
    for(const s of[1,-1]){// 内がわのおおい。外のふちを、車体の面にぴったり合わせる
-     const q=t-w-.03,n=30,P=[],I=[],R=ar+.004,at=a=>this.sh[0].W(x+cos(a)*ar*1.015,r+.01+sin(a)*ar*1.015);let lw=t;for(let i=0;i<=n;i++)if(at(i/n*PI)>0){lw=at(i/n*PI);break}for(let i=0;i<=n;i++){const a=-.35+i/n*(PI+.7),W=at(a);if(W>0)lw=W;const X=x+cos(a)*R,Y=r+.01+sin(a)*R;P.push(X,Y,s*q,X,Y,s*(lw-.006));if(i<n)I.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();this.add('well',g)}
+     const q=t-w-.03,n=30,P=[],I=[],R=ar+.004,at=a=>this.sh[0].W(x+cos(a)*ar*1.015,r+.01+sin(a)*ar*1.015);const lim=k=>max(-.35,min(0,Math.asin(clamp((this.sh[0].bot(clamp(x+k*ar,this.sh[0].x0,this.sh[0].x1))-r-.005)/ar,-1,1)))),a0=lim(1),a1=PI-lim(-1);let lw=t;for(let i=0;i<=n;i++)if(at(i/n*PI)>0){lw=at(i/n*PI);break}for(let i=0;i<=n;i++){const a=mix(a0,a1,i/n),W=at(a);if(W>0)lw=W;const X=x+cos(a)*R,Y=r+.01+sin(a)*R;P.push(X,Y,s*q,X,Y,s*(lw-.006));if(i<n)I.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();this.add('well',g);this.add('well',new T.CircleGeometry(ar+.006,24,a0,a1-a0),x,r+.01,s*q)}
    const T0=this.sh[0],tp=min(r+ar-.01,T0.top(x)-.13,T0.top(x+ar)-.1,T0.top(x-ar)-.1);this.box('well',ar*2,tp-.14,2*(t-w-.03),x,(tp+.14)/2,0,.01)}
-  for(const s of[1,-1]){const st0=new T.Group();st0.position.set(x,r,s*t);this.root.add(st0);const sp=new T.Group();st0.add(sp);if(st!='plain'&&st!='farm'&&!this.lite){const k=new Bag(this,st0);this.bags.push(k);const R=r*(st=='steel'?.6:.72);k.box(this.def.cal??(this.def.go>4.4?'#c21f1f':'dark'),R*.24,R*.62,.06,(front?-1:1)*R*.56,.02,(s>0?1:-1)*w*.12,.015)}const b=new Bag(this,sp);this.bags.push(b);const f=s>0?1:-1;wheelGeo(b,r,w,st,f);if(dual)wheelGeo(b,r,w,'plain',f,-f*(w+.05));this.wheels.push({st:st0,sp,r,front,s,x,t})}
+  for(const s of[1,-1]){const st0=new T.Group();st0.position.set(x,r,s*t);this.root.add(st0);const sp=new T.Group();st0.add(sp);if(st!='plain'&&st!='farm'&&st!='steel'&&!this.lite){const k=new Bag(this,st0);this.bags.push(k);const R=r*(st=='steel'?.6:.72);k.box(this.def.cal??(this.def.go>4.4?'#c21f1f':'dark'),R*.24,R*.62,.06,(front?-1:1)*R*.56,.02,(s>0?1:-1)*w*.12,.015)}const b=new Bag(this,sp);this.bags.push(b);const f=s>0?1:-1;wheelGeo(b,r,w,st,f);if(dual)wheelGeo(b,r,w,'plain',f,-f*(w+.05));this.wheels.push({st:st0,sp,r,front,s,x,t})}
   return this}
  dispose(){this.cut.t?.dispose();this.root.traverse(o=>{if(o.isMesh){o.geometry.dispose();const m=o.material;if(m.map)m.map.dispose();m.dispose()}});this.root.removeFromParent()}
 }
@@ -186,7 +188,7 @@ const wheelGeo=(b,r,w,st,f,dz=0)=>{
  if(st=='plain'){b.add('dark',cyl(R*.98,R*.98,w*.5,24),0,0,dz,PI/2);return}
  if(st=='farm')for(let i=0;i<22;i++){const a=i/22*TAU,k=i%2?1:-1,g=sbox(r*.1,r*.09,w*.6,.008);g.rotateY(k*.55);g.translate(0,r*.99,k*w*.22);b.add('rubber',g,0,0,dz,0,0,a)}
  // リムの筒と、外のふち
- ring('rim',[[R*.8,-h*.75],[R*.9,h*.2],[R*.925,h*.72],[R*.955,h*.84],[R*1.0,h*.9],[R*1.02,h*.86]]);b.add('dark',cyl(R*.9,R*.9,.01,28),0,0,dz-f*h*.55,PI/2);
+ ring('rim',[[R*1.0,-h*.86],[R*.8,-h*.75],[R*.9,h*.2],[R*.925,h*.72],[R*.955,h*.84],[R*1.0,h*.9],[R*1.02,h*.86]]);b.add('dark',cyl(R*.9,R*.9,.01,28),0,0,dz-f*h*.55,PI/2);
  const spoke=(a,w0,w1,l0,l1,th,mat='rim')=>{const s=new T.Shape(V([[l0,-w0/2],[l1,-w1/2],[l1,w1/2],[l0,w0/2]])),bv=min(.007,w1*.2),g=new T.ExtrudeGeometry(s,{depth:th,steps:1,bevelEnabled:true,bevelSize:bv,bevelThickness:bv,bevelSegments:1,bevelOffset:-bv}),p=g.attributes.position;for(let i=0;i<p.count;i++){const k=p.getX(i)/R;p.setZ(i,p.getZ(i)-th/2+(k*k-.5)*R*.11)}if(f<0){g.scale(1,1,-1);for(let i=0;i<p.count;i+=3)for(const A of[p,g.attributes.normal]){const x=A.getX(i),y=A.getY(i),q=A.getZ(i);A.setXYZ(i,A.getX(i+1),A.getY(i+1),A.getZ(i+1));A.setXYZ(i+1,x,y,q)}}g.computeVertexNormals();b.add(mat,g,0,0,z,0,0,a)};
  if(st=='five')for(let i=0;i<5;i++){spoke(i/5*TAU+PI/2,R*.36,R*.26,R*.1,R*.95,.03);spoke(i/5*TAU+PI/2,R*.07,R*.07,R*.3,R*.86,.044,'dark')}
  else if(st=='twin')for(let i=0;i<5;i++)for(const k of[-.17,.17])spoke(i/5*TAU+PI/2+k,R*.12,R*.13,R*.12,R*.95,.03);
